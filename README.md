@@ -1,24 +1,51 @@
 # 日序 Daymark
 
-個人行程與任務管理單頁原型，使用 HTML、CSS 與 JavaScript。任務留存在目前瀏覽器的 localStorage，並依登入的提供者與使用者 ID 分開保存；不使用 Firebase、資料庫或 API Key。
+個人行程與待辦單頁網站，前端使用 HTML、CSS、JavaScript；不使用前端框架。使用 Google 或 LINE 登入後，行程由 Firebase Functions 驗證及同步至 Firestore。待辦目前依登入帳戶保存在瀏覽器。Gemini 助理只在使用者送出問題時讀取該帳戶的行程；新增、修改、刪除行程都需要使用者按確認。
 
-## 啟用 Google 登入
+## 專案
 
-1. 在 Google Cloud Console 建立 Web OAuth Client ID。
-2. 將 `https://115707002-boop.github.io` 加入 Authorized JavaScript origins。
-3. 將 Web Client ID 填入 `index.html` 的 `GOOGLE_CLIENT_ID`。
+- 網站：<https://115707002-boop.github.io/20261030/>
+- GitHub：<https://github.com/115707002-boop/20261030>
+- Firebase 專案：`daymark-20261030-ncu`
+- Functions：Node.js 20，部署區域 `asia-east1`
 
-Google Identity Services 會回傳登入憑證供此原型辨識使用者。頁面不會把憑證送到伺服器；正式產品應由伺服器驗證 ID token。
+## 設定登入
 
-## 啟用 LINE 登入
+1. Google Cloud Console 建立 Web OAuth Client ID，將 `https://115707002-boop.github.io` 加入 Authorized JavaScript origins。
+2. LINE Developers 建立 LINE Login channel 與 LIFF app，啟用 `profile` scope，Endpoint URL 設為 `https://115707002-boop.github.io/20261030/`。記下 LIFF ID 與該 channel 的 Channel ID。
+3. 將 OAuth Client ID 和 LINE Channel ID 寫入專案根目錄的 `.env.daymark-20261030-ncu`：
 
-1. 在 LINE Developers 建立 LINE Login channel 和 LIFF app，並啟用 `profile` scope。
-2. 將 Endpoint URL 設為 `https://115707002-boop.github.io/20261030/`。
-3. 將 LIFF ID 填入 `index.html` 的 `LINE_LIFF_ID`。
+   ```dotenv
+   GOOGLE_CLIENT_ID=你的Google網頁用戶端ID
+   LINE_CHANNEL_ID=你的LINE_Login_Channel_ID
+   ```
 
-此靜態頁面只在瀏覽器取得 LINE profile。不要在前端放 LINE Channel Secret。Google 與 LINE 帳戶不會自動合併。
+4. 將 `index.html` 裡的 `YOUR_GOOGLE_OAUTH_CLIENT_ID`、`YOUR_LINE_LIFF_ID` 換成對應的 Google Client ID 和 LIFF ID。這兩個是公開用戶端識別碼，不是密鑰。
 
-## 限制
+## 設定伺服器密鑰及部署
 
-登入畫面適合原型展示，不能保護靜態頁面或本機資料。使用者可以直接讀取或修改頁面與 localStorage；沒有雲端同步、帳號資料庫或伺服器端授權。
+請在本機終端機執行，密鑰只輸入 Firebase Secret Manager，不要貼到網頁、GitHub、README 或聊天內容：
+
+```sh
+npm install --global firebase-tools
+firebase login
+firebase use daymark-20261030-ncu
+firebase functions:secrets:set SESSION_SIGNING_SECRET
+firebase functions:secrets:set GEMINI_API_KEY
+firebase deploy --only functions,firestore:rules
+```
+
+`SESSION_SIGNING_SECRET` 請使用至少 32 bytes 的隨機值。Gemini API key 由伺服器函式讀取。Firebase 專案需啟用 Firestore、Functions 和計費方案，首次部署也可能要求啟用相關 Google Cloud API。
+
+## 本機預覽
+
+`index.html` 可直接開啟檢視版面。Google / LINE OAuth 只接受已登記的網站來源；要完整操作登入與雲端同步，請透過 HTTPS 網站開啟並完成以上控制台設定及 Firebase 部署。
+
+## 資料與安全
+
+- 行程欄位（名稱、開始／結束時間、地點、備註、分類）依登入帳戶保存於 Firestore。
+- 待辦、完成狀態與排序目前存在瀏覽器 `localStorage`，不跨裝置同步。
+- Firestore 規則拒絕瀏覽器直接讀寫；Functions 先驗證 Google ID token 或 LINE ID token，再簽發限時工作階段。
+- LINE Channel Secret、Gemini API key 和工作階段簽章密鑰不得放進公開前端或 GitHub。
+- 首次登入會建立三筆範例行程；可以在網站中刪除或修改。
 
