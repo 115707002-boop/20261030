@@ -1,9 +1,21 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+    function ownsUser(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+    function validItem(itemId) {
+      return request.resource.data.keys().hasAll(['id', 'type', 'name', 'date'])
+        && request.resource.data.id == itemId
+        && request.resource.data.type in ['event', 'task']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.date is string;
+    }
+    match /users/{userId}/items/{itemId} {
+      allow read, delete: if ownsUser(userId);
+      allow create, update: if ownsUser(userId) && validItem(itemId);
     }
   }
 }
-
