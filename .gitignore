@@ -1,2 +1,10 @@
-firebase-config.js
+node_modules/
+functions/node_modules/
+functions/.env*
+.env
+.env.*
+!.env.example
+firebase-debug.log
+firestore-debug.log
+.firebase/
 
