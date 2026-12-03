@@ -20,7 +20,7 @@
 ## 設定登入
 
 1. Google Cloud Console 建立 Web OAuth Client ID，將 `https://115707002-boop.github.io` 加入 Authorized JavaScript origins。
-2. LINE Developers 建立 LINE Login channel 與 LIFF app，啟用 `profile` scope，Endpoint URL 設為 `https://115707002-boop.github.io/20261030/`。記下 LIFF ID 與該 channel 的 Channel ID。
+2. LINE Developers 建立 LINE Login channel 與 LIFF app，啟用 `openid`、`profile` scopes，Endpoint URL 設為 `https://115707002-boop.github.io/20261030/`。記下 LIFF ID 與該 channel 的 Channel ID。
 3. 將 OAuth Client ID 和 LINE Channel ID 寫入專案根目錄的 `.env.daymark-20261030-ncu`：
 
    ```dotenv
